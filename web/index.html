@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f7f2">
+  <meta name="description" content="Edit PDF text, add images and signatures, and organize pages offline.">
+  <title>Inkwell — PDF editor</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <a href="/" class="brand" aria-label="Inkwell home"><span class="brand-symbol" data-icon="pen"></span>inkwell<span class="brand-dot">.</span></a>
+    <div class="header-right"><button class="button" id="open-pdf"><span data-icon="upload"></span>Open PDF</button><button id="help-button" class="icon-button" aria-label="How Inkwell works" data-icon="help"></button></div>
+  </header>
+
+  <main>
+    <section class="editor" aria-label="PDF editing workspace">
+      <div class="document-bar">
+        <div class="document-info"><span class="file-icon" data-icon="file"></span><div><div class="file-title"><span id="filename">Welcome agreement.pdf</span><span id="sample-badge" class="sample-badge">SAMPLE</span></div><span class="file-meta" id="file-meta">Opening your workspace…</span></div></div>
+        <div class="document-actions"><div class="history-actions"><button id="undo" class="icon-button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled data-icon="undo"></button><button id="redo" class="icon-button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled data-icon="redo"></button></div><button id="download" class="button button-primary" disabled><span data-icon="download"></span><span>Download PDF</span></button></div>
+      </div>
+
+      <div class="editing-toolbar" role="toolbar" aria-label="PDF editing tools">
+        <button id="tool-select" class="tool-button" data-tool="select"><span data-icon="cursor"></span>Select</button>
+        <button id="tool-edit-text" class="tool-button" data-tool="edit-text"><span data-icon="text"></span>Edit text</button>
+        <button id="tool-add-text" class="tool-button" data-tool="add-text"><span data-icon="text-plus"></span>Add text</button>
+        <button id="tool-image" class="tool-button"><span data-icon="image"></span>Add image</button>
+        <span class="toolbar-divider"></span>
+        <button id="tool-signature" class="tool-button active" data-tool="signature" aria-pressed="true"><span data-icon="pen"></span>Signature</button>
+        <span class="toolbar-note" id="tool-hint">Draw or upload a signature.</span>
+      </div>
+
+      <div class="editor-body">
+        <aside class="pages-panel" aria-label="Document pages"><div class="panel-label">PAGES<span id="page-total" class="count-badge">0</span></div><div id="thumbnails" class="thumbnails"></div><div class="pages-tip"><span data-icon="layers"></span><p>Drag to reorder.<br>Right-click for page options.</p></div></aside>
+
+        <section class="document-workspace" aria-label="PDF preview">
+          <div class="preview-toolbar"><div class="page-navigation"><button id="previous-page" class="icon-button" aria-label="Previous page" data-icon="left" disabled></button><span id="page-counter">Page 1 of 3</span><button id="next-page" class="icon-button" aria-label="Next page" data-icon="right" disabled></button><button id="remove-current-page" class="icon-button mobile-remove" aria-label="Remove current page" title="Remove current page" data-icon="trash" disabled></button></div><div class="zoom-controls"><button id="zoom-out" class="icon-button" aria-label="Zoom out" data-icon="minus"></button><span id="zoom-level">Fit</span><button id="zoom-in" class="icon-button" aria-label="Zoom in" data-icon="plus"></button><span class="toolbar-divider"></span><button id="zoom-fit" class="icon-button" aria-label="Fit page to width" title="Fit to width" data-icon="expand"></button></div></div>
+          <div id="page-scroller" class="page-scroller"><div id="page-shell" class="page-shell"><img id="pdf-page" alt="PDF page preview" draggable="false"><div id="source-layer" class="source-layer" aria-label="Original PDF content"></div><div id="signature-layer" class="signature-layer" aria-label="Editable content"></div><div class="page-loading" id="page-loading"><span class="spinner"></span>Preparing your page…</div></div></div>
+          <div class="canvas-hint"><span data-icon="move"></span><span id="canvas-hint">Select an item to move, resize, or edit it.</span></div>
+        </section>
+
+        <aside class="signature-panel" aria-label="Editing properties">
+          <div class="signature-heading"><div class="small-icon" id="inspector-icon" data-icon="pen"></div><span id="inspector-title">Signature</span></div>
+          <div id="inspector-empty" class="inspector-empty" hidden>Select text or an image on the page to edit it.</div>
+          <div id="text-properties" hidden>
+            <label class="property-field">Text<textarea id="text-content" rows="5" maxlength="20000" spellcheck="false" placeholder="Type your text"></textarea></label>
+            <label class="property-field">Font<select id="text-font"><option value="sans">Arial</option><option value="serif">Times New Roman</option><option value="mono">Courier New</option></select></label>
+            <div class="property-row"><label class="property-field">Size<input id="text-size" type="number" min="1" max="200" value="12"></label><label class="property-field">Color<input id="text-color" type="color" value="#303b33"></label></div>
+            <div class="text-format-row"><button id="text-bold" class="format-button" aria-label="Bold" aria-pressed="false"><b>B</b></button><button id="text-italic" class="format-button" aria-label="Italic" aria-pressed="false"><i>I</i></button><span class="toolbar-divider"></span><button class="format-button alignment-button" data-align="left" aria-label="Align left" data-icon="align-left"></button><button class="format-button alignment-button" data-align="center" aria-label="Align center" data-icon="align-center"></button><button class="format-button alignment-button" data-align="right" aria-label="Align right" data-icon="align-right"></button></div>
+            <p class="field-hint">Double-click a text box to type directly on the page. Drag its border to move it.</p>
+            <p class="text-overflow" id="text-overflow" hidden>Some text does not fit. Enlarge the box or reduce its font size.</p>
+          </div>
+          <div id="image-properties" hidden><div class="image-properties-preview"><img id="selected-image-preview" alt="Selected image"></div><button id="replace-image" class="button">Replace image</button></div>
+          <div id="signature-properties">
+          <div class="signature-tabs" role="tablist" aria-label="Signature method"><button class="signature-tab active" id="draw-tab" role="tab" aria-selected="true" aria-controls="draw-panel"><span data-icon="pen"></span>Draw</button><button class="signature-tab" id="upload-tab" role="tab" aria-selected="false" aria-controls="upload-panel"><span data-icon="image"></span>Upload</button></div>
+
+          <div id="draw-panel" role="tabpanel" aria-labelledby="draw-tab"><div class="drawing-area"><canvas id="signature-canvas" width="900" height="480" aria-label="Draw your signature here using a mouse, finger, or pen"></canvas><div id="draw-placeholder" class="draw-placeholder"><span class="script-placeholder">Your signature</span><span>Make yourself at home.</span></div><span class="signature-baseline"></span></div><div class="drawing-options"><div class="ink-colors" role="group" aria-label="Ink color"><button class="color-swatch selected" data-color="#253d34" style="--ink:#253d34" aria-label="Forest ink" aria-pressed="true"></button><button class="color-swatch" data-color="#202a43" style="--ink:#202a43" aria-label="Blue ink" aria-pressed="false"></button><button class="color-swatch" data-color="#282826" style="--ink:#282826" aria-label="Black ink" aria-pressed="false"></button></div><button id="clear-signature" class="text-button"><span data-icon="reset"></span>Clear</button></div><div class="field-hint">Use your mouse, trackpad, or touch screen.</div></div>
+
+          <div id="upload-panel" role="tabpanel" aria-labelledby="upload-tab" hidden><button id="choose-signature" class="image-drop"><span data-icon="image"></span><strong>Bring your own signature</strong><span>Choose a PNG or JPG · up to 10 MB</span></button><div id="uploaded-preview" class="uploaded-preview" hidden><img id="signature-image-preview" alt="Uploaded signature"><button id="replace-signature" class="text-button">Choose another image</button></div><label class="checkbox-label"><input type="checkbox" id="remove-background" checked>Remove white background</label><div class="field-hint">A dark signature on white paper works best.</div></div>
+
+          <button id="add-signature" class="button button-primary add-signature" disabled><span data-icon="plus"></span>Add to document</button>
+          <p class="placement-note">Then drag into place. Pull a corner to resize.</p>
+          </div>
+
+          <div id="selection-tools" class="selection-tools" hidden><div class="panel-label">SELECTED ITEM</div><label class="size-control">Size<input id="signature-size" type="range" min="2" max="100" value="30" aria-label="Element size"></label><div class="selection-buttons"><button id="duplicate-signature" class="text-button"><span data-icon="copy"></span>Duplicate</button><button id="delete-signature" class="text-button danger"><span data-icon="trash"></span>Delete</button></div></div>
+          <div class="mobile-history"><button id="mobile-undo" class="text-button" disabled><span data-icon="undo"></span>Undo</button><button id="mobile-redo" class="text-button" disabled><span data-icon="redo"></span>Redo</button></div>
+
+        </aside>
+      </div>
+    </section>
+    <footer class="app-footer"><button id="start-over" class="text-button">Close document<span data-icon="close"></span></button></footer>
+  </main>
+
+  <input type="file" id="pdf-input" accept="application/pdf,.pdf" hidden><input type="file" id="signature-input" accept="image/png,image/jpeg" hidden><input type="file" id="image-input" accept="image/png,image/jpeg,image/webp" hidden>
+  <div id="page-menu" class="context-menu" role="menu" aria-label="Page options" hidden><div id="page-menu-title" class="context-menu-title">Page options</div><button role="menuitem" data-page-action="earlier">Move earlier<span>↑</span></button><button role="menuitem" data-page-action="later">Move later<span>↓</span></button><button role="menuitem" data-page-action="first">Move to beginning</button><button role="menuitem" data-page-action="last">Move to end</button><hr><button role="menuitem" data-page-action="delete" class="danger">Delete page<span data-icon="trash"></span></button></div>
+  <div id="drop-overlay" class="drop-overlay" hidden><span data-icon="upload"></span><h2>Drop a PDF here</h2></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="help-dialog"><button class="dialog-close icon-button" data-icon="close" aria-label="Close help"></button><h2>Edit your PDF</h2><ol><li><strong>Organize pages.</strong><span>Drag thumbnails to reorder. Right-click a thumbnail or use its menu to move or delete a page.</span></li><li><strong>Edit text.</strong><span>Choose Edit text and click existing text. Use the properties panel, or double-click a text box to type directly. Add text creates a new box wherever you click.</span></li><li><strong>Add images and signatures.</strong><span>Choose Add image, or draw/upload a signature. Drag items to move them and pull their corner to resize.</span></li></ol><p>Text edits replace the original text object in the exported PDF. Pages keep their fixed layout; text does not flow between pages. Scanned pages and text converted to outlines need new text boxes instead.</p><p>Use Ctrl+Z to undo, Ctrl+Shift+Z to redo, and Delete to remove a selected item. Download PDF saves your changes. Processing runs on this computer.</p><button class="button button-primary dialog-done">Done</button></dialog>
+  <dialog id="replace-dialog"><h2>A fresh page?</h2><p id="replace-message">Opening another PDF will discard your current edits. Download your PDF first if you want to keep them.</p><div class="dialog-actions"><button id="cancel-replace" class="button">Keep editing</button><button id="confirm-replace" class="button button-primary">Continue</button></div></dialog>
+</body>
+</html>
