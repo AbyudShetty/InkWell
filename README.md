@@ -4,22 +4,16 @@ A minimal offline PDF editor for text, images, signatures, and page organization
 
 ## Open the app
 
-On this computer, double-click **Start Inkwell.bat**. It starts the local app and opens your browser at **http://127.0.0.1:8765**.
-
-Or run:
-
-```powershell
-python server.py
-```
-
-Keep the launcher running while you use the app. Press `Ctrl+C` in its window to shut down. If the port is busy, run `python server.py --port 8766`.
-
-For a new computer, install Python 3.10+ and the dependencies once:
+On Windows, clone the repository, install Python 3.10 or newer, and run the following from the clone:
 
 ```powershell
 python -m pip install -r requirements.txt
-python server.py
+python setup_windows.py
 ```
+
+Double-click **InkWell** on your desktop. It opens the editor in your browser without a terminal. You can move the shortcut to any folder on that computer. Run the setup command again if you move the checkout or clone it on another computer. To create the shortcut in a different folder, pass `--directory "path to folder"`.
+
+The shortcut runs InkWell in the background at **http://127.0.0.1:8765**. Opening it again reuses the running server. To stop it, end the InkWell `pythonw.exe` process in Task Manager. For a terminal session, run `python server.py` and press `Ctrl+C` when finished. Use `python server.py --port 8766` if another app uses the default port.
 
 After installation, the app works without internet. All scripts, styles, icons, fonts, and PDF processing are local.
 
@@ -30,7 +24,7 @@ After installation, the app works without internet. All scripts, styles, icons, 
 3. **Edit existing text:** choose **Edit text**, then select a text run. Change it in the properties panel or double-click it to type directly. Change the font, size, color, bold, italic, and alignment. Edits remove the original PDF text object and insert searchable replacement text.
 4. **Add text:** choose **Add text** and click the page. Type into the new box. Text wraps within its width; boxes expand vertically as you type, until reaching the page edge. Resize a box to change wrapping. Original text boxes also grow wider to fit single-line edits.
 5. **Add images:** choose **Add image** and select a PNG, JPEG, or WebP. Move, resize, duplicate, or replace it from the properties panel. In Select mode you can also select an existing PDF image to replace or delete it.
-6. **Sign:** choose **Signature**. Draw with a mouse, touch screen, or pen, or upload a PNG/JPEG, including the supplied `Signature.jpeg`. White backgrounds can be removed. Click **Add to document**, then move and resize the signature.
+6. **Sign:** choose **Signature**. The supplied `Signature.jpeg` is ready with its white background removed. Click **Add to document**, then move and resize it. You can also draw a signature or choose another PNG/JPEG.
 7. Click **Download PDF**. A new `filename-edited.pdf` is saved; the original file is untouched. Added content follows its original page when pages are reordered.
 
 Undo and redo cover page order, deletion, text changes, and added content. Use `Ctrl+Z`, `Ctrl+Shift+Z`, or `Ctrl+Y`. Select a placed item and use arrow keys for small adjustments (`Shift` for larger steps), or `Delete` to remove it. Touch layouts have Undo and Redo below the editing properties.

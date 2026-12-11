@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import math
+import os
 import secrets
+import socket
 import threading
 import time
 import webbrowser
 from collections import OrderedDict
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -22,6 +26,7 @@ from reportlab.pdfgen import canvas
 from editor_pdf import normalize_pdf, inspect_page, source_page, draw_element
 
 ROOT = Path(__file__).resolve().parent
+INSTANCE_ID = hashlib.sha256(os.fsencode(os.path.normcase(str(ROOT)))).hexdigest()
 MAX_UPLOAD = 50 * 1024 * 1024
 PDF_LOCK = threading.RLock()  # PDFium is not thread-safe.
 DOCUMENTS: OrderedDict[str, tuple[bytes, float]] = OrderedDict()
@@ -222,6 +227,12 @@ def sample_pdf() -> bytes:
 
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def service_actions(self):
         now = time.monotonic()
@@ -257,6 +268,11 @@ class Handler(BaseHTTPRequestHandler):
             if not self.valid_host():
                 return self.respond({"error": "Local access only."}, status=403)
             parsed = urlparse(self.path)
+            if parsed.path == "/signature.jpg":
+                signature = ROOT / "Signature.jpeg"
+                if signature.is_file():
+                    return self.respond(signature.read_bytes(), "image/jpeg")
+                return self.respond({"error": "No default signature configured."}, status=404)
             if parsed.path == "/api/page":
                 q = parse_qs(parsed.query)
                 data = document_bytes(q.get("id", [""])[0])
@@ -272,7 +288,8 @@ class Handler(BaseHTTPRequestHandler):
                       "/favicon.svg": ("favicon.svg", "image/svg+xml")}
             if parsed.path in static:
                 name, mime = static[parsed.path]
-                return self.respond((ROOT / "web" / name).read_bytes(), mime)
+                extra = {"X-Inkwell-Instance": INSTANCE_ID} if parsed.path == "/" else None
+                return self.respond((ROOT / "web" / name).read_bytes(), mime, extra=extra)
             self.respond({"error": "Not found"}, status=404)
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -319,7 +336,19 @@ class Handler(BaseHTTPRequestHandler):
             self.respond({"error": message}, status=400)
 
 
-def main():
+def is_running_here(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        connection.request("GET", "/")
+        with connection.getresponse() as response:
+            return response.status == 200 and response.getheader("X-Inkwell-Instance") == INSTANCE_ID
+    except (OSError, HTTPException):
+        return False
+    finally:
+        connection.close()
+
+
+def main(windowless=False):
     import argparse
     parser = argparse.ArgumentParser(description="Start Inkwell, your offline PDF signing workspace.")
     parser.add_argument("--port", type=int, default=8765)
@@ -327,14 +356,26 @@ def main():
     args = parser.parse_args()
     try:
         server = LocalServer(("127.0.0.1", args.port), Handler)
-    except OSError:
-        print(f"Port {args.port} is busy. Try: python server.py --port {args.port + 1}")
+    except OSError as error:
+        message = f"Port {args.port} is busy. Use --port {args.port + 1} or close the app using this port."
+        if windowless:
+            if not is_running_here(args.port):
+                raise RuntimeError(message) from error
+            if not args.no_browser:
+                os.startfile(f"http://127.0.0.1:{args.port}")
+        else:
+            print(message)
         return
-    print(f"Inkwell is ready at http://127.0.0.1:{server.server_port}")
-    print("Everything stays on this computer. Press Ctrl+C to close.")
-    if not args.no_browser:
-        threading.Timer(0.5, lambda: webbrowser.open(f"http://127.0.0.1:{server.server_port}")).start()
+    url = f"http://127.0.0.1:{server.server_port}"
     try:
+        if windowless:
+            if not args.no_browser:
+                os.startfile(url)
+        else:
+            print(f"Inkwell is ready at {url}")
+            print("Everything stays on this computer. Press Ctrl+C to close.")
+            if not args.no_browser:
+                threading.Timer(0.5, lambda: webbrowser.open(url)).start()
         server.serve_forever()
     except KeyboardInterrupt:
         pass

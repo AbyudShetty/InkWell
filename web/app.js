@@ -19,7 +19,7 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 const $ = id => document.getElementById(id);
 const state = { doc:null, name:'', pages:[], kept:[], current:0, signatures:[], selected:null, draft:null, history:[], future:[], dirty:false, busy:false, zoom:1, tool:'signature', content:new Map() };
-let signatureMode = 'draw', uploadedImage = null, uploadedSource = null, ink = '#253d34';
+let signatureMode = 'upload', uploadedImage = null, uploadedSource = null, ink = '#253d34';
 let renderVersion = 0, pageObjectUrl = null, toastTimeout, pendingAction = null, drawing = false, lastPoint, hasInk = false;
 const drawCanvas = $('signature-canvas'), ctx = drawCanvas.getContext('2d', {willReadFrequently:true});
 
@@ -183,6 +183,14 @@ function prepareUploadedSignature(){
   }catch(error){uploadedImage=null;$('signature-image-preview').removeAttribute('src');toast(error.message,true);}
   updateControls();
 }
+async function loadDefaultSignature(){
+  const image = new Image();
+  image.src = '/signature.jpg';
+  try { await image.decode(); } catch { return; }
+  if (uploadedSource) return;
+  uploadedSource = image;
+  prepareUploadedSignature();
+}
 $('choose-signature').onclick=()=>$('signature-input').click();$('replace-signature').onclick=()=>$('signature-input').click();$('remove-background').onchange=prepareUploadedSignature;
 $('signature-input').onchange=async()=>{
   const file=$('signature-input').files[0];if(!file)return;
@@ -325,7 +333,7 @@ let textInputSession=false, replacingImage=false;
 function setTool(tool){
   state.tool=tool;state.selected=null;state.draft=null;
   document.querySelectorAll('[data-tool]').forEach(button=>{const active=button.dataset.tool===tool;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
-  $('tool-hint').textContent=({select:'Select an item to move or resize.', 'edit-text':'Click existing text to edit it.', 'add-text':'Click the page to place a text box.', signature:'Draw or upload a signature.'})[tool]||'';
+  $('tool-hint').textContent=({select:'Select an item to move or resize.', 'edit-text':'Click existing text to edit it.', 'add-text':'Click the page to place a text box.', signature:'Add your signature, draw, or upload an image.'})[tool]||'';
   $('page-shell').classList.toggle('adding-text',tool==='add-text');renderPlacements();
 }
 document.querySelectorAll('[data-tool]').forEach(button=>button.onclick=()=>setTool(button.dataset.tool));
@@ -462,3 +470,4 @@ $('image-input').onchange=async()=>{
 };
 new ResizeObserver(()=>{document.querySelectorAll('.text-render').forEach(canvas=>{const item=state.signatures.find(s=>s.id===canvas.parentElement.dataset.id);if(item)paintText(canvas,item);});}).observe($('page-shell'));
 openDocument();
+loadDefaultSignature();

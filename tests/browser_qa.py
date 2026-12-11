@@ -61,6 +61,15 @@ screenshot('desktop')
 assert js("document.querySelectorAll('.thumbnail').length") == 3
 assert js("document.querySelector('#download').disabled") is False
 
+# The default signature is ready to place but starts off the document.
+wait_for("document.querySelector('#signature-image-preview').naturalWidth > 0 && !document.querySelector('#add-signature').disabled")
+assert js("document.querySelector('#upload-tab').getAttribute('aria-selected')") == 'true'
+assert js("document.querySelectorAll('.placed-signature').length") == 0
+js("document.querySelector('#add-signature').click()")
+assert js("document.querySelector('.placed-signature img').src === document.querySelector('#signature-image-preview').src")
+js("document.querySelector('#delete-signature').click()")
+js("document.querySelector('#draw-tab').click()")
+
 # Draw using pointer input, add, drag, resize, undo, redo, duplicate, delete.
 box = js("(()=>{const r=document.querySelector('#signature-canvas').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()")
 x,y=box['x']+35,box['y']+80
